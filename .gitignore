@@ -1,0 +1,109 @@
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+wheels/
+sdist/
+*.egg-info/
+*.egg
+.eggs/
+pip-wheel-metadata/
+MANIFEST
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# Tooling caches
+.ruff_cache/
+.mypy_cache/
+.pytype/
+.pyre/
+.pytest_cache/
+.hypothesis/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+*.cover
+
+# Jupyter
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------------------
+# R
+# ---------------------------------------------------------------------------
+.Rhistory
+.Rapp.history
+.RData
+.RDataTmp
+.Ruserdata
+.Rproj.user/
+*.Rproj
+.Renviron
+renv/library/
+renv/staging/
+renv/local/
+
+# ---------------------------------------------------------------------------
+# ML artifacts produced by local runs (the real ones live on @JOB_STAGE / Model Registry)
+# ---------------------------------------------------------------------------
+*.rds
+*.pkl
+*.joblib
+*.parquet
+mlruns/
+outputs/
+output/
+
+# ---------------------------------------------------------------------------
+# Snowflake: credentials and local config (never commit)
+# ---------------------------------------------------------------------------
+.snowflake/
+connections.toml
+config.toml
+*.p8
+*.pem
+*.key
+rsa_key*
+snowflake.log
+snowflake_python_connector.log
+
+# Secrets / env files
+.env
+.env.*
+!.env.example
+*.secret
+secrets/
+
+# ---------------------------------------------------------------------------
+# Docker build leftovers
+# ---------------------------------------------------------------------------
+*.tar
+*.tar.gz
+image/**/*.log
+
+# ---------------------------------------------------------------------------
+# Editors / OS
+# ---------------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/

@@ -1,0 +1,38 @@
+[project]
+name = "snowflake-ml-job-r"
+version = "0.1.0"
+description = "R ML workloads as Snowflake ML Jobs on a custom runtime image (CRE), with Model Registry and batch inference"
+readme = "README.md"
+# @remote pickles the job function, so the client minor version must match the R image (Python 3.12)
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "snowflake-ml-python>=1.37.0",
+]
+
+[tool.uv]
+package = false  # scripts under src/, not an installable package
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+# src/job modules are imported by bare name inside the ML Job (import main, import r_model)
+src = ["src", "src/job"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+    "SIM", # flake8-simplify
+    "C4",  # flake8-comprehensions
+    "RUF", # ruff-specific
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["main", "r_model", "snowpark_session"]
+
+[tool.ruff.format]
+quote-style = "double"

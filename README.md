@@ -4,23 +4,27 @@ Run R ML workloads (tidymodels/ranger/xgboost/glmnet) as Snowflake ML Jobs using
 runtime image registered as a Custom Runtime Environment (CRE). The job is submitted with the
 `@remote` decorator.
 
-```
-image/Dockerfile        Snowflake Container Runtime base + R 4.6 (r2u binary CRAN pkgs) + rpy2
-src/submit_job.py       @remote(..., runtime_environment="cre@R_RUNTIME_CRE", imports=[...]) train_r_model()
-src/job/main.py         train(): Snowpark I/O -> Rscript train.R -> write results back -> log model
-src/job/train.R         Pure R tidymodels random forest (Parquet in; preds/metrics/model.rds out)
-src/job/r_model.py      RModel CustomModel (rpy2) for the Model Registry
-src/batch_score.py      mv.run_batch on the registered model -> R_BATCH_SCORES
-src/snowpark_session.py Local session helper (connections.toml)
-docs/docs.html          Architecture + how the pieces map to Snowflake objects
-```
+## 📋 Prerequisites
 
-## Objects (ML_DEMO.R_ML_JOBS)
-Image repo `R_IMAGES`, stage `JOB_STAGE`, CRE `R_RUNTIME_CRE`, pool `R_ML_JOBS_POOL`,
-input `MEMBER_CHURN`, outputs `R_PREDICTIONS`, `R_MODEL_METRICS`, `@JOB_STAGE/models/<run_id>/model.rds`,
-model `R_MEMBER_CHURN_RF`, batch output `R_BATCH_SCORES`.
+**Local tools**
+- [Docker](https://docs.docker.com/get-docker/) (builds `linux/amd64` images)
+- [Snowflake CLI](https://docs.snowflake.com/en/developer-guide/snowflake-cli/index) (`snow`) with a connection in `connections.toml`
+- [uv](https://docs.astral.sh/uv/) and Python 3.12. The local Python minor version must match the image, because `@remote` pickles the function.
 
-## Build / push / register
+**Snowflake objects** (in `ML_DEMO.R_ML_JOBS`)
+
+| Object | Name |
+| --- | --- |
+| Image repository | `R_IMAGES` |
+| Stage | `JOB_STAGE` |
+| Compute pool | `R_ML_JOBS_POOL` |
+| Input table | `MEMBER_CHURN` |
+
+`SYSTEM_COMPUTE_POOL_CPU` must also exist; CRE server-side validation runs on it.
+
+## 🚀 Getting Started
+
+### 1. Build and push the image
 ```bash
 REG=$(snow spcs image-registry url); snow spcs image-registry login
 docker build --platform linux/amd64 --build-arg REGISTRY=$REG -t r-runtime:v1 image/
@@ -28,31 +32,69 @@ snow custom-image validate r-runtime:v1
 docker tag r-runtime:v1 $REG/ml_demo/r_ml_jobs/r_images/r-runtime:v1
 docker push $REG/ml_demo/r_ml_jobs/r_images/r-runtime:v1
 ```
+
+### 2. Register the CRE
 ```sql
--- Server-side validation runs on SYSTEM_COMPUTE_POOL_CPU (must exist)
 CREATE OR REPLACE CUSTOM RUNTIME ENVIRONMENT R_RUNTIME_CRE
   IMAGE_PATH = '/ml_demo/r_ml_jobs/r_images/r-runtime:v1' BASE_IMAGE_TYPE = CPU;
 ```
 Changing the image requires a new tag + recreating the CRE (job submission checks the image digest).
 
-## Run
+### 3. Install dependencies
 ```bash
-uv sync                                                        # Python 3.12 + snowflake-ml-python (pyproject.toml)
-SNOWFLAKE_CONNECTION_NAME=<your_connection> uv run python src/submit_job.py    # train + register
-SNOWFLAKE_CONNECTION_NAME=<your_connection> uv run python src/batch_score.py   # score latest version
+uv sync   # Python 3.12 + snowflake-ml-python (pyproject.toml)
 ```
-The local Python minor version must match the image (3.12): `@remote` pickles the function.
+
+### 4. Train and register the model
+```bash
+SNOWFLAKE_CONNECTION_NAME=<your_connection> uv run python src/submit_job.py
+```
+
+### 5. Batch score
+```bash
+SNOWFLAKE_CONNECTION_NAME=<your_connection> uv run python src/batch_score.py   # scores latest version
+```
+
+### Outputs
+| Output | Location |
+| --- | --- |
+| Predictions | `R_PREDICTIONS` |
+| Metrics | `R_MODEL_METRICS` |
+| Model artifact | `@JOB_STAGE/models/<run_id>/model.rds` |
+| Registered model | `R_MEMBER_CHURN_RF` |
+| Batch scores | `R_BATCH_SCORES` |
+
+## Project Structure
+```
+.
+├── image/
+│   └── Dockerfile            # Container Runtime base + R 4.6 (r2u CRAN binaries) + rpy2
+├── src/
+│   ├── submit_job.py         # Submits train_r_model() via @remote on cre@R_RUNTIME_CRE
+│   ├── batch_score.py        # mv.run_batch on the registered model -> R_BATCH_SCORES
+│   ├── snowpark_session.py   # Local session helper (connections.toml)
+│   └── job/                  # Shipped to the job via @remote imports
+│       ├── main.py           # train(): read data -> run train.R -> write results -> log model
+│       ├── train.R           # tidymodels random forest (Parquet in; preds/metrics/model.rds out)
+│       └── r_model.py        # RModel CustomModel (rpy2) for the Model Registry
+└── docs/
+    └── docs.html             # Architecture and Snowflake object mapping
+```
 
 ## How @remote ships the code
 Calling `train_r_model(...)` uploads to `@JOB_STAGE/payload/train_r_model_<id>/` and starts the job:
 
 ```
-app/func.py             generated entrypoint holding the pickled train_r_model function
-app/main.py.zip         imports: .py files are zipped and put on sys.path  -> `import main`
-app/r_model.py.zip                                                         -> `import r_model`
-app/train.R             imports: non-Python files are copied as-is (job cwd = app/)
-system/                 ML Jobs launcher scripts
-output/<JOB_ID>/mljob_result   return value read by job.result()
+@JOB_STAGE/payload/train_r_model_<id>/
+├── app/                      # Job working directory
+│   ├── func.py               # Generated entrypoint (pickled train_r_model)
+│   ├── main.py.zip           # .py imports are zipped onto sys.path -> import main
+│   ├── r_model.py.zip        #                                      -> import r_model
+│   └── train.R               # Non-Python imports are copied as-is
+├── system/                   # ML Jobs launcher scripts
+└── output/
+    └── <JOB_ID>/
+        └── mljob_result      # Return value read by job.result()
 ```
 Two consequences handled in `main.py`: `train.R` is found in the job's working directory (not next to
 `main.py`, which is inside a zip), and `r_model.py` is written back out to a real file before

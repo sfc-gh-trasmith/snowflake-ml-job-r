@@ -15,13 +15,20 @@
     { "type": "file", "path": "r-ml-jobs/src/job/train.R" },
     { "type": "file", "path": "r-ml-jobs/src/job/r_model.py" },
     { "type": "file", "path": "r-ml-jobs/src/submit_job.py" },
-    { "type": "file", "path": "r-ml-jobs/src/batch_score.py" }
+    { "type": "file", "path": "r-ml-jobs/src/batch_score.py" },
+    { "type": "file", "path": "r-ml-jobs/src/pipeline.py" }
   ],
   "sections": [
     { "id": "overview", "title": "Overview", "producerNotes": "Static intro. Left nav links to each section id; active link follows scroll position. Styling follows snowflake.com/brand-guidelines: palette (Snowflake Blue #29B5E8, Mid Blue #11567F, Midnight, Iceberg, Winter, accents), Texta headlines and text (embedded), Lato subheads (embedded). Official Snowflake Blue / white logos from snowflake.com theme assets; blue logo on white nav in light mode, white logo on full-bleed Snowflake Blue nav in dark mode." },
     { "id": "lane-build", "title": "Build & register the R runtime image", "producerNotes": "Static diagram of the build/push/register flow." },
     { "id": "lane-train", "title": "Train the R model as a Snowflake ML Job", "producerNotes": "Static diagram; no run-specific values (metrics, versions, statuses) by design." },
     { "id": "lane-score", "title": "Batch inference with the registered R model", "producerNotes": "Static diagram. batch_score.py reads only OUT/<job_name>/ so earlier runs are not double-counted." },
+    { "id": "lane-schedule", "title": "Schedule it weekly with a Task Graph",
+      "dataSources": [
+        { "type": "file", "path": "r-ml-jobs/src/pipeline.py" },
+        { "type": "query", "sql": "SHOW TASKS LIKE 'R_CHURN_PIPELINE%' IN SCHEMA ML_DEMO.R_ML_JOBS" }
+      ],
+      "producerNotes": "Static diagram. Task definitions read from SHOW TASKS after the 2026-12-06 deploy; first manual run succeeded end to end (TRAIN_R_MODEL -> BATCH_SCORE on VERSION = LAST -> LOAD_SCORES)." },
     { "id": "submit-job-explained", "title": "How submit_job.py (@remote) maps to Snowflake objects",
       "dataSources": [
         { "type": "file", "path": "r-ml-jobs/src/submit_job.py" },
@@ -338,6 +345,7 @@
     <a href="#lane-build"><span class="n">1</span>Build &amp; register image</a>
     <a href="#lane-train"><span class="n">2</span>Train as an ML Job</a>
     <a href="#lane-score"><span class="n">3</span>Batch inference</a>
+    <a href="#lane-schedule"><span class="n">4</span>Schedule weekly</a>
   </div>
   <div class="nav-group">
     <h2>How it works</h2>
@@ -368,6 +376,7 @@
     <li><span>3</span>Train ML Job</li>
     <li><span>4</span>Log model</li>
     <li><span>5</span>Batch score</li>
+    <li><span>6</span>Schedule</li>
   </ol>
 </header>
 
@@ -502,6 +511,43 @@
     </div>
   </section>
 
+  <div class="bridge">
+    <div class="vline"><svg><use href="#down"/></svg></div>
+    <span class="pill">Lanes 2 + 3 chained in one Task Graph, run on a schedule</span>
+    <div class="vline"><svg><use href="#down"/></svg></div>
+  </div>
+
+  <!-- ================= LANE 4: SCHEDULE ================= -->
+  <section class="lane" id="lane-schedule">
+    <div class="lane-head"><span class="lane-num">4</span><h2>Schedule it weekly with a Task Graph</h2>
+      <span class="sub"><code>R_CHURN_PIPELINE</code> &middot; <code>USING CRON 0 6 * * 1 America/Chicago</code> &middot; warehouse <code>COMPUTE_WH</code></span></div>
+    <div class="flow">
+      <div class="node local">
+        <h3>src/pipeline.py</h3>
+        <span class="badge py">Python</span>
+        <ul><li><code>DAG</code> + <code>DAGOperation.deploy()</code> (snowflake.core)</li><li>Deploy resumes the graph</li><li><code>--run</code> triggers one run now</li></ul>
+      </div>
+      <div class="arrow"><svg><use href="#arr"/></svg><small>Mondays<br>6 AM CT</small></div>
+      <div class="node spcs">
+        <h3>TRAIN_R_MODEL</h3>
+        <span class="k">CALL SYSTEM$EXECUTE_ML_JOB</span>
+        <ul><li><code>@remote</code> fn on <code>cre@R_RUNTIME_CRE</code></li><li>Payload uploaded once, at deploy</li><li>Registers a new version (<code>LAST</code>)</li></ul>
+      </div>
+      <div class="arrow"><svg><use href="#arr"/></svg><small>then</small></div>
+      <div class="node spcs">
+        <h3>BATCH_SCORE</h3>
+        <span class="k">EXECUTE INFERENCE JOB SERVICE</span>
+        <ul><li><code>BatchInferenceTask</code></li><li><code>VERSION = LAST</code>: scores the model just trained</li><li>Returns its output path</li></ul>
+      </div>
+      <div class="arrow"><svg><use href="#arr"/></svg><small>output path</small></div>
+      <div class="node data">
+        <h3>LOAD_SCORES</h3>
+        <span class="k">Python task on COMPUTE_WH</span>
+        <ul><li>Reads this run's Parquet</li><li>Overwrites <code>R_BATCH_SCORES</code></li></ul>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= SUBMIT_JOB EXPLAINED ================= -->
   <section class="card explain" id="submit-job-explained">
     <h2>How <code>src/submit_job.py</code> (<code>@remote</code>) maps to Snowflake objects</h2>
@@ -625,6 +671,7 @@ metrics = job.result()  <span class="tok-com"># the dict train() returned</span>
         <tr><td><code>R_PREDICTIONS</code> / <code>R_MODEL_METRICS</code></td><td>Tables</td><td>Training run outputs by RUN_ID</td></tr>
         <tr><td><code>R_MEMBER_CHURN_RF</code></td><td>Registered model</td><td>rpy2-backed CustomModel + metrics</td></tr>
         <tr><td><code>R_BATCH_SCORES</code></td><td>Table</td><td>Batch inference results</td></tr>
+        <tr><td><code>R_CHURN_PIPELINE</code></td><td>Task Graph</td><td>Weekly train &rarr; score &rarr; load (Mondays 6 AM CT)</td></tr>
       </table></div>
     </div>
     <div class="card" id="reference-files">
@@ -637,6 +684,7 @@ metrics = job.result()  <span class="tok-com"># the dict train() returned</span>
         <tr><td><code>src/job/train.R</code></td><td>Pure R tidymodels training and evaluation</td></tr>
         <tr><td><code>src/job/r_model.py</code></td><td><code>RModel</code> CustomModel (lazy R load, picklable)</td></tr>
         <tr><td><code>src/batch_score.py</code></td><td><code>mv.run_batch</code> → <code>R_BATCH_SCORES</code></td></tr>
+        <tr><td><code>src/pipeline.py</code></td><td>Deploys the <code>R_CHURN_PIPELINE</code> Task Graph</td></tr>
         <tr><td><code>src/snowpark_session.py</code></td><td>Local session helper (connections.toml)</td></tr>
         <tr><td><code>docs/docs.html</code></td><td>This page</td></tr>
       </table></div>
@@ -645,6 +693,8 @@ metrics = job.result()  <span class="tok-com"># the dict train() returned</span>
         <li>Training uses your custom image; serving uses an image Snowflake builds from conda-forge deps declared at <code>log_model</code>.</li>
         <li>Changing the image means a new tag plus a recreated CRE (the digest is checked at submit).</li>
         <li>Python handles Snowflake I/O; R stays pure modeling code, exchanged via Parquet.</li>
+        <li>The Task Graph's training payload is uploaded at deploy time: re-run <code>pipeline.py</code> after changing <code>src/job/</code>.</li>
+        <li>Scheduled runs move the <code>LAST</code> alias, not <code>DEFAULT</code>; promote a version explicitly if other consumers use the default.</li>
       </ul>
     </div>
   </div>

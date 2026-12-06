@@ -55,6 +55,15 @@ SNOWFLAKE_CONNECTION_NAME=<your_connection> uv run python src/submit_job.py
 SNOWFLAKE_CONNECTION_NAME=<your_connection> uv run python src/batch_score.py   # scores latest version
 ```
 
+### 6. Schedule (optional)
+Deploys the `R_CHURN_PIPELINE` Task Graph (Mondays 6:00 AM America/Chicago):
+`TRAIN_R_MODEL` (ML Job on the CRE) >> `BATCH_SCORE` (inference job on `VERSION = LAST`) >> `LOAD_SCORES` (-> `R_BATCH_SCORES`).
+```bash
+SNOWFLAKE_CONNECTION_NAME=<your_connection> uv run python src/pipeline.py [--run]   # --run also triggers one run now
+```
+Deploying resumes the graph, so the schedule is live immediately. The training payload is uploaded at deploy time:
+re-run `pipeline.py` after changing `src/job/`. Pause with `ALTER TASK ML_DEMO.R_ML_JOBS.R_CHURN_PIPELINE SUSPEND;`.
+
 ### Outputs
 | Output | Location |
 | --- | --- |
@@ -72,6 +81,7 @@ SNOWFLAKE_CONNECTION_NAME=<your_connection> uv run python src/batch_score.py   #
 ├── src/
 │   ├── submit_job.py         # Submits train_r_model() via @remote on cre@R_RUNTIME_CRE
 │   ├── batch_score.py        # mv.run_batch on the registered model -> R_BATCH_SCORES
+│   ├── pipeline.py           # Weekly Task Graph: train -> batch score -> load R_BATCH_SCORES
 │   ├── snowpark_session.py   # Local session helper (connections.toml)
 │   └── job/                  # Shipped to the job via @remote imports
 │       ├── main.py           # train(): read data -> run train.R -> write results -> log model

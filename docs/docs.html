@@ -179,11 +179,11 @@
   .lane-head .sub { color: var(--muted); font: 400 13.5px/1.3 var(--font-sub); }
 
   .flow { display: flex; align-items: stretch; overflow-x: auto; padding-bottom: 4px; }
-  .node { color: var(--sf-midnight); flex: 1 1 0; min-width: 170px; border: 2px solid; border-radius: 10px; padding: 12px 14px;
+  .node { color: var(--sf-midnight); flex: 1 1 0; min-width: 170px; border: 2px solid; border-radius: 10px; padding: 12px 12px;
           display: flex; flex-direction: column; gap: 6px; }
   .node h3 { margin: 0; font: 900 15px/1.2 var(--font-head); color: var(--sf-midnight); }
-  .node .k { font-family: var(--font-mono); font-size: 11.5px; background: color-mix(in srgb, var(--sf-iceberg) 8%, var(--white));
-             border-radius: 4px; padding: 2px 6px; word-break: break-all; align-self: flex-start; }
+  .node .k { font-family: var(--font-mono); font-size: 11px; background: color-mix(in srgb, var(--sf-iceberg) 8%, var(--white));
+             border-radius: 4px; padding: 2px 6px; overflow-wrap: break-word; max-width: 100%; align-self: flex-start; }
   .node ul { margin: 0; padding-left: 16px; font-size: 13px; color: var(--sf-winter); }
   .node li { margin: 2px 0; }
   .local { background: var(--local); border-color: var(--local-b); }
@@ -191,22 +191,23 @@
   .data  { background: var(--data);  border-color: var(--data-b); }
   .reg   { background: var(--reg);   border-color: var(--reg-b); }
 
-  .arrow { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-           color: var(--line); padding: 0 4px; }
-  .arrow svg { width: 44px; height: 16px; flex: none; }
+  .arrow { flex: 0 0 46px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+           color: var(--line); padding: 0 2px; }
+  .arrow svg { width: 38px; height: 16px; flex: none; }
   .arrow small { font: 400 10.5px/1.2 var(--font-sub); color: var(--muted); text-align: center; margin-top: 4px; }
 
-  /* container node: nested steps inside the ML Job / batch job */
-  .container { flex: 2.4 1 0; min-width: 380px; }
-  .inner { display: flex; align-items: stretch; gap: 0; margin-top: 4px; }
-  .inner .step { flex: 1 1 0; min-width: 96px; background: var(--white); border: 1.5px dashed var(--spcs-b);
-                 border-radius: 8px; padding: 8px; font-size: 12.5px; display: flex; flex-direction: column; gap: 4px; }
-  .inner .step b { font: 900 13px/1.2 var(--font-sub); color: var(--sf-midnight); }
-  .inner .step, .node ul { overflow-wrap: anywhere; min-width: 0; }
-  .inner .step code, .node li code { word-break: break-all; }
+  /* container node: nested steps inside the ML Job, stacked top-to-bottom so each step keeps a readable width */
+  .container { flex: 1.5 1 0; min-width: 250px; }
+  .inner { display: flex; flex-direction: column; align-items: stretch; gap: 0; margin-top: 4px; }
+  .inner .step { flex: 1 1 0; min-width: 0; background: var(--white); border: 1.5px dashed var(--spcs-b);
+                 border-radius: 8px; padding: 8px 10px; font-size: 12.5px; line-height: 1.45; display: block; }
+  .inner .step .badge { display: table; margin-bottom: 4px; }
+  .inner .step b { display: block; margin-bottom: 2px; font: 900 13px/1.2 var(--font-sub); color: var(--sf-midnight); }
+  /* wrap only at spaces or the <wbr> hints placed in long identifiers, never mid-word */
+  .inner .step, .node ul, .node h3 { overflow-wrap: break-word; min-width: 0; }
   .inner .step.rlang { border-color: var(--sf-purple); border-style: solid; }
-  .inner .mini { flex: 0 0 22px; display: flex; align-items: center; justify-content: center; color: var(--line); }
-  .inner .mini svg { width: 16px; height: 12px; }
+  .inner .mini { flex: 0 0 18px; display: flex; align-items: center; justify-content: center; color: var(--line); }
+  .inner .mini svg { width: 16px; height: 12px; transform: rotate(90deg); }
 
   .outputs { flex: 1.3 1 0; min-width: 230px; display: flex; flex-direction: column; gap: 8px; }
   .outputs .node { flex: 1 1 auto; min-width: 0; padding: 8px 12px; }
@@ -230,7 +231,11 @@
   code { font-family: var(--font-mono); }
   td code, li code, p code, h2 code, h3 code { font-size: .84em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; word-break: break-word; }
   h1 code, h2 code, h3 code { text-transform: none; letter-spacing: 0; }
-  .node li code, .inner .step code { background: color-mix(in srgb, var(--sf-iceberg) 8%, var(--white)); }
+  .node li code, .inner .step code { background: color-mix(in srgb, var(--sf-iceberg) 8%, var(--white)); word-break: normal; }
+  .nb { white-space: nowrap; }
+  .inner .step code { font-size: .88em; padding: 1px 5px; border-radius: 4px; }
+  /* short identifiers never split (not even at hyphens); long ones wrap only at their <wbr> hints */
+  .node li code:not(:has(wbr)), .inner .step code:not(:has(wbr)) { white-space: nowrap; }
   .card ol, .card ul { margin: 0; padding-left: 20px; font-size: 14.5px; }
   .card li { margin: 5px 0; }
   .explain { margin-top: 28px; }
@@ -265,6 +270,10 @@
     .arrow svg { transform: rotate(90deg); width: 34px; }
     .arrow small { margin-top: 0; }
     .arrow small br { display: none; }
+    /* full-width container: lay the job steps out left-to-right again */
+    .inner { flex-direction: row; }
+    .inner .mini { flex: 0 0 22px; }
+    .inner .mini svg { transform: none; }
   }
   @container (max-width: 640px) {
     .inner { flex-direction: column; }
@@ -395,16 +404,16 @@
     <div class="flow">
       <div class="node data">
         <h3>Snowflake base image</h3>
-        <span class="k">container_runtime/cpu_x86_64:3.0.7-py312</span>
-        <ul><li>Ubuntu 24.04, Python 3.12</li><li>snowflake-ml-python, Ray, Snowpark</li><li>From <code>SYSTEM$GET_LATEST_CONTAINER_RUNTIME_IMAGES()</code></li></ul>
+        <span class="k">container_runtime/<wbr>cpu_x86_64:<wbr><span class="nb">3.0.7-py312</span></span>
+        <ul><li>Ubuntu 24.04, Python 3.12</li><li>snowflake-ml-python, Ray, Snowpark</li><li>From <code>SYSTEM$GET_<wbr>LATEST_<wbr>CONTAINER_<wbr>RUNTIME_<wbr>IMAGES()</code></li></ul>
       </div>
       <div class="arrow"><svg><use href="#arr"/></svg><small>docker pull</small></div>
       <div class="node local">
-        <h3>image/Dockerfile</h3>
+        <h3>image/<wbr>Dockerfile</h3>
         <span class="badge">R 4.6.2</span>
-        <ul><li>CRAN apt repo + r2u binaries</li><li>tidymodels, ranger, xgboost, glmnet, arrow, DBI</li><li><code>rpy2</code> (Python ↔ R)</li><li>Keeps entrypoint + <code>DASHBOARD_PORT=12003</code></li></ul>
+        <ul><li>CRAN apt repo + r2u binaries</li><li>tidymodels, ranger, xgboost, glmnet, arrow, DBI</li><li><code>rpy2</code> (Python ↔ R)</li><li>Keeps entrypoint + <code>DASHBOARD_<wbr>PORT=12003</code></li></ul>
       </div>
-      <div class="arrow"><svg><use href="#arr"/></svg><small>build<br>linux/amd64</small></div>
+      <div class="arrow"><svg><use href="#arr"/></svg><small>build <br>linux/amd64</small></div>
       <div class="node local">
         <h3>Validate locally</h3>
         <span class="k">snow custom-image validate</span>
@@ -413,21 +422,21 @@
       <div class="arrow"><svg><use href="#arr"/></svg><small>docker push</small></div>
       <div class="node data">
         <h3>Image repository</h3>
-        <span class="k">R_IMAGES/r-runtime:v1</span>
-        <ul><li>Account registry<br>(…registry.snowflakecomputing.com)</li></ul>
+        <span class="k">R_IMAGES/<wbr>r-runtime:v1</span>
+        <ul><li>Account image registry</li><li>URL: <code>snow spcs image-<wbr>registry url</code></li></ul>
       </div>
-      <div class="arrow"><svg><use href="#arr"/></svg><small>CREATE CUSTOM<br>RUNTIME ENV</small></div>
+      <div class="arrow"><svg><use href="#arr"/></svg><small>CREATE CUSTOM <br>RUNTIME ENV</small></div>
       <div class="node reg">
         <h3>Custom Runtime Environment</h3>
-        <span class="k">R_RUNTIME_CRE</span>
-        <ul><li>Server-side validation on <code>SYSTEM_COMPUTE_POOL_CPU</code></li><li>Pins image SHA digest</li></ul>
+        <span class="k">R_RUNTIME_<wbr>CRE</span>
+        <ul><li>Server-side validation on <code>SYSTEM_<wbr>COMPUTE_<wbr>POOL_<wbr>CPU</code></li><li>Pins image SHA digest</li></ul>
       </div>
     </div>
   </section>
 
   <div class="bridge">
     <div class="vline"><svg><use href="#down"/></svg></div>
-    <span class="pill">ML Job runs inside <code>runtime_environment="cre@R_RUNTIME_CRE"</code></span>
+    <span class="pill">ML Job runs inside <code>runtime_<wbr>environment="cre@R_RUNTIME_<wbr>CRE"</code></span>
     <div class="vline"><svg><use href="#down"/></svg></div>
   </div>
 
@@ -437,35 +446,35 @@
       <span class="sub">Repeatable: run on demand, from CI, a Task, or an automation.</span></div>
     <div class="flow">
       <div class="node local">
-        <h3>src/submit_job.py</h3>
+        <h3>src/<wbr>submit_<wbr>job.py</h3>
         <span class="badge py">Python</span>
-        <ul><li><code>@remote</code> on <code>train_r_model()</code></li><li><code>imports</code>: main.py, r_model.py, train.R</li><li>pool <code>R_ML_JOBS_POOL</code></li><li>call args: table, target, model name</li></ul>
+        <ul><li><code>@remote</code> on <code>train_<wbr>r_model()</code></li><li><code>imports</code>: main.py, r_model.py, train.R</li><li>pool <code>R_ML_JOBS_<wbr>POOL</code></li><li>call args: table, target, model name</li></ul>
       </div>
-      <div class="arrow"><svg><use href="#arr"/></svg><small>pickle +<br>upload</small></div>
+      <div class="arrow"><svg><use href="#arr"/></svg><small>pickle + <br>upload</small></div>
       <div class="node data">
         <h3>Payload stage</h3>
-        <span class="k">@JOB_STAGE/payload/train_r_model_&lt;id&gt;/</span>
+        <span class="k">@JOB_<wbr>STAGE/<wbr>payload/<wbr>train_<wbr>r_model_<wbr>&lt;id&gt;/</span>
         <ul><li><code>app/</code> func.py (pickled fn), main.py.zip, r_model.py.zip, train.R</li><li><code>system/</code> launcher (added by SDK)</li><li><code>output/</code> job.result()</li></ul>
       </div>
       <div class="arrow"><svg><use href="#arr"/></svg><small>start job</small></div>
       <div class="node spcs container">
-        <h3>ML Job container · R_ML_JOBS_POOL (CPU_X64_S) · image = R_RUNTIME_CRE</h3>
+        <h3>ML Job container · R_ML_JOBS_<wbr>POOL (CPU_X64_S) · image = R_RUNTIME_<wbr>CRE</h3>
         <div class="inner">
-          <div class="step"><span class="badge sf">Snowpark</span><b>Read data</b><code>main.train()</code> pulls <code>MEMBER_CHURN</code> → Parquet</div>
+          <div class="step"><span class="badge sf">Snowpark</span><b>Read data</b><code>main.<wbr>train()</code> pulls <code>MEMBER_<wbr>CHURN</code> → Parquet</div>
           <div class="mini"><svg><use href="#arr-s"/></svg></div>
           <div class="step rlang"><span class="badge">R</span><b>Rscript train.R</b>recipe → ranger RF (tidymodels); 80/20 split; accuracy + ROC AUC</div>
           <div class="mini"><svg><use href="#arr-s"/></svg></div>
           <div class="step"><span class="badge py">rpy2</span><b>Wrap &amp; check</b><code>RModel</code> CustomModel loads <code>model.rds</code>; test predict</div>
           <div class="mini"><svg><use href="#arr-s"/></svg></div>
-          <div class="step"><span class="badge sf">Snowflake ML</span><b>Write &amp; log</b><code>write_pandas</code>, stage PUT, <code>Registry.log_model</code></div>
+          <div class="step"><span class="badge sf">Snowflake ML</span><b>Write &amp; log</b><code>write_<wbr>pandas</code>, stage PUT, <code>Registry.<wbr>log_<wbr>model</code></div>
         </div>
       </div>
       <div class="arrow"><svg><use href="#arr"/></svg><small>outputs</small></div>
       <div class="outputs">
         <div class="node data"><h3>R_PREDICTIONS</h3><span class="k">holdout preds · RUN_ID</span></div>
-        <div class="node data"><h3>R_MODEL_METRICS</h3><span class="k">accuracy · ROC AUC · RUN_ID</span></div>
-        <div class="node data"><h3>@JOB_STAGE/models/&lt;run_id&gt;/</h3><span class="k">model.rds</span></div>
-        <div class="node reg"><h3>Model Registry</h3><span class="k">R_MEMBER_CHURN_RF · new version per run</span></div>
+        <div class="node data"><h3>R_MODEL_<wbr>METRICS</h3><span class="k">accuracy · ROC AUC · RUN_ID</span></div>
+        <div class="node data"><h3>@JOB_<wbr>STAGE/<wbr>models/<wbr>&lt;run_<wbr>id&gt;/</h3><span class="k">model.rds</span></div>
+        <div class="node reg"><h3>Model Registry</h3><span class="k">R_MEMBER_<wbr>CHURN_<wbr>RF · new version per run</span></div>
       </div>
     </div>
   </section>
@@ -482,29 +491,29 @@
       <span class="sub">Job-based batch on SPCS (R isn't available in warehouse Python, so no <code>mv.run()</code> on a warehouse).</span></div>
     <div class="flow">
       <div class="node local">
-        <h3>src/batch_score.py</h3>
+        <h3>src/<wbr>batch_<wbr>score.py</h3>
         <span class="badge py">Python</span>
-        <ul><li><code>reg.get_model(...).last()</code></li><li><code>mv.run_batch(X, compute_pool, OutputSpec)</code></li></ul>
+        <ul><li><code>reg.<wbr>get_<wbr>model(...).<wbr>last()</code></li><li><code>mv.run_<wbr>batch(X, compute_<wbr>pool, OutputSpec)</code></li></ul>
       </div>
       <div class="arrow"><svg><use href="#arr"/></svg><small>submit</small></div>
       <div class="node reg">
         <h3>Inference image build</h3>
-        <ul><li>Built from model's conda deps</li><li><code>r-base, r-ranger, r-workflows, r-parsnip, r-recipes, rpy2</code></li><li>Cached for later runs</li></ul>
+        <ul><li>Built from model's conda deps</li><li><code>r-base</code> <code>r-ranger</code> <code>r-workflows</code> <code>r-parsnip</code> <code>r-recipes</code> <code>rpy2</code></li><li>Cached for later runs</li></ul>
       </div>
       <div class="arrow"><svg><use href="#arr"/></svg><small>run</small></div>
       <div class="node spcs">
         <h3>Batch inference job</h3>
-        <span class="k">R_ML_JOBS_POOL</span>
-        <ul><li>Reads <code>MEMBER_CHURN</code> features</li><li><code>RModel.predict</code> → R <code>predict()</code></li></ul>
+        <span class="k">R_ML_JOBS_<wbr>POOL</span>
+        <ul><li>Reads <code>MEMBER_<wbr>CHURN</code> features</li><li><code>RModel.<wbr>predict</code> → R <code>predict()</code></li></ul>
       </div>
       <div class="arrow"><svg><use href="#arr"/></svg><small>parquet</small></div>
       <div class="node data">
         <h3>Output stage</h3>
-        <span class="k">@JOB_STAGE/batch_output/&lt;job&gt;/</span>
+        <span class="k">@JOB_<wbr>STAGE/<wbr>batch_<wbr>output/<wbr>&lt;job&gt;/</span>
       </div>
-      <div class="arrow"><svg><use href="#arr"/></svg><small>save_as_table<br>(this job only)</small></div>
+      <div class="arrow"><svg><use href="#arr"/></svg><small>save_as_table <br>(this job only)</small></div>
       <div class="node data">
-        <h3>R_BATCH_SCORES</h3>
+        <h3>R_BATCH_<wbr>SCORES</h3>
         <span class="k">one row per member</span>
         <ul><li>ID + features + PREDICTED + PROB</li></ul>
       </div>
@@ -520,18 +529,18 @@
   <!-- ================= LANE 4: SCHEDULE ================= -->
   <section class="lane" id="lane-schedule">
     <div class="lane-head"><span class="lane-num">4</span><h2>Schedule it weekly with a Task Graph</h2>
-      <span class="sub"><code>R_CHURN_PIPELINE</code> &middot; <code>USING CRON 0 6 * * 1 America/Chicago</code> &middot; warehouse <code>COMPUTE_WH</code></span></div>
+      <span class="sub"><code>R_CHURN_<wbr>PIPELINE</code> &middot; <code>USING CRON 0 6 * * 1 America/<wbr>Chicago</code> &middot; warehouse <code>COMPUTE_WH</code></span></div>
     <div class="flow">
       <div class="node local">
-        <h3>src/pipeline.py</h3>
+        <h3>src/<wbr>pipeline.py</h3>
         <span class="badge py">Python</span>
-        <ul><li><code>DAG</code> + <code>DAGOperation.deploy()</code> (snowflake.core)</li><li>Deploy resumes the graph</li><li><code>--run</code> triggers one run now</li></ul>
+        <ul><li><code>DAG</code> + <code>DAGOperation.<wbr>deploy()</code> (snowflake.core)</li><li>Deploy resumes the graph</li><li><code>--run</code> triggers one run now</li></ul>
       </div>
-      <div class="arrow"><svg><use href="#arr"/></svg><small>Mondays<br>6 AM CT</small></div>
+      <div class="arrow"><svg><use href="#arr"/></svg><small>Mondays <br>6 AM CT</small></div>
       <div class="node spcs">
-        <h3>TRAIN_R_MODEL</h3>
-        <span class="k">CALL SYSTEM$EXECUTE_ML_JOB</span>
-        <ul><li><code>@remote</code> fn on <code>cre@R_RUNTIME_CRE</code></li><li>Payload uploaded once, at deploy</li><li>Registers a new version (<code>LAST</code>)</li></ul>
+        <h3>TRAIN_<wbr>R_MODEL</h3>
+        <span class="k">CALL SYSTEM$EXECUTE_<wbr>ML_JOB</span>
+        <ul><li><code>@remote</code> fn on <code>cre@R_RUNTIME_<wbr>CRE</code></li><li>Payload uploaded once, at deploy</li><li>Registers a new version (<code>LAST</code>)</li></ul>
       </div>
       <div class="arrow"><svg><use href="#arr"/></svg><small>then</small></div>
       <div class="node spcs">
@@ -543,7 +552,7 @@
       <div class="node data">
         <h3>LOAD_SCORES</h3>
         <span class="k">Python task on COMPUTE_WH</span>
-        <ul><li>Reads this run's Parquet</li><li>Overwrites <code>R_BATCH_SCORES</code></li></ul>
+        <ul><li>Reads this run's Parquet</li><li>Overwrites <code>R_BATCH_<wbr>SCORES</code></li></ul>
       </div>
     </div>
   </section>
@@ -698,6 +707,7 @@ metrics = job.result()  <span class="tok-com"># the dict train() returned</span>
       </ul>
     </div>
   </div>
+
 
   <footer>Styled per <a href="https://www.snowflake.com/brand-guidelines/">Snowflake brand guidelines</a></footer>
 </main>
